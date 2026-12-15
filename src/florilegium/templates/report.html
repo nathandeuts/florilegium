@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · Florilegium</title>
+<style>
+  :root {
+    --paper: #faf8f3; --ink: #1f1d1a; --muted: #6b665d; --rule: #e4dfd4; --card: #ffffff;
+    --deadpan: #8a857c; --arch: #b4533a; --rhetorical: #2b6c8a; --inward: #7457a3;
+    --climax: #c8324a; --cadence: #2a7fa8; --trill: #c98a1b; --appoggiatura: #2f8a52;
+    --long: #8b5cc4; --leap: #9a6b1f; --chromatic: #c0367d; --sequence: #0f766e; --repeat: #0f766e;
+    --playing: #e8590c;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+  header { padding: 28px 32px 12px; max-width: 1400px; margin: 0 auto; }
+  h1 { font: 600 30px/1.15 var(--serif); margin: 0 0 6px; }
+  h2 { font: 600 20px/1.2 var(--serif); margin: 0 0 10px; }
+  h3 { font: 600 16px/1.3 var(--serif); margin: 0 0 6px; }
+  .meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .downloads { margin-top: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .downloads a { color: var(--rhetorical); }
+  .warn { margin: 12px 0 0; border: 1px solid #e9c46a; background: #fff8e6; border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+  .warn summary { cursor: pointer; font-weight: 600; }
+  .warn ul { margin: 6px 0 2px; padding-left: 18px; }
+
+  .bar { position: sticky; top: 0; z-index: 10; background: rgba(250,248,243,.96); backdrop-filter: blur(6px);
+         border-bottom: 1px solid var(--rule); }
+  .bar-inner { max-width: 1400px; margin: 0 auto; padding: 10px 32px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; background: var(--card); }
+  .seg button { border: 0; background: none; padding: 6px 14px; font: 500 13px var(--sans); cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { color: #fff; background: var(--c); }
+  .seg button:not([aria-pressed="true"]):hover { color: var(--ink); }
+  .play { border: 0; border-radius: 999px; padding: 7px 18px; font: 600 13px var(--sans); cursor: pointer; background: var(--ink); color: #fff; min-width: 84px; }
+  .ctl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .ctl output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 4.5ch; }
+  input[type=range] { width: 120px; accent-color: var(--ink); }
+  .layers { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; border: 1px solid var(--rule); border-radius: 999px;
+          padding: 2px 9px; background: var(--card); cursor: pointer; user-select: none; color: var(--muted); }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--k); display: inline-block; }
+  .chip[aria-pressed="false"] { opacity: .45; }
+  .chip[aria-pressed="true"] { color: var(--ink); }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 18px 32px 60px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .score { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 6px; }
+  .page { position: relative; }
+  .page > svg:first-child { width: 100%; height: auto; display: block; }
+  .overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .overlay text { font: 600 11px var(--sans); }
+  .side { display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .summary { font-size: 14px; }
+  .sources { font-size: 12px; color: var(--muted); margin: 8px 0 0; padding-left: 16px; }
+  .choices { margin: 8px 0 0; padding-left: 18px; font-size: 13px; max-height: 300px; overflow: auto; }
+  .choices li { margin: 3px 0; cursor: pointer; }
+  .choices li:hover { color: var(--c); }
+  #curves { width: 100%; height: 190px; display: block; }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; background: var(--lc); }
+
+  section.decisions { grid-column: 1 / -1; }
+  .phrases { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .phrase h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .phrase h3 small { font: 400 12px var(--sans); color: var(--muted); }
+  .listen { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 8px; }
+  .listen button { border: 1px solid var(--c); color: var(--c); background: none; border-radius: 999px; font: 500 12px var(--sans); padding: 3px 10px; cursor: pointer; }
+  .listen button:hover, .listen button.on { background: var(--c); color: #fff; }
+  .finding { font-size: 13px; padding: 5px 0; border-top: 1px dashed var(--rule); cursor: pointer; }
+  .finding .tag { font: 600 10px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--k); margin-right: 6px; }
+  .finding p { margin: 2px 0 0; color: var(--muted); }
+  .finding:hover b { text-decoration: underline; }
+  .how { font-size: 12.5px; margin: 6px 0 0; padding-left: 0; list-style: none; }
+  .how li { margin: 2px 0; padding-left: 10px; border-left: 3px solid var(--c); }
+  .original img { max-width: 100%; border: 1px solid var(--rule); border-radius: 6px; }
+  footer { max-width: 1400px; margin: 0 auto; padding: 0 32px 40px; color: var(--muted); font-size: 12px; }
+
+  /* Score highlighting (Verovio SVG). */
+  /* Only the note's own glyphs, never its lyric syllables (Verovio nests <verse> inside <note>). */
+  g.note.mark :is(.notehead, .stem, .accid, .dots, .flag) * { fill: var(--k) !important; stroke: var(--k) !important; }
+  g.note.focus :is(.notehead, .stem, .accid, .dots, .flag) { filter: drop-shadow(0 0 2px var(--playing)) drop-shadow(0 0 4px var(--playing)); }
+  g.note.playing :is(.notehead, .stem, .accid, .dots, .flag) * { fill: var(--playing) !important; stroke: var(--playing) !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="meta" id="meta"></div>
+  <div class="downloads" id="downloads"></div>
+  <div id="warnings"></div>
+</header>
+
+<div class="bar"><div class="bar-inner">
+  <div class="seg" id="readingSel" role="group" aria-label="Reading"></div>
+  <button class="play" id="play">▶ Play</button>
+  <label class="ctl">Tempo <input type="range" id="bpm" min="30" max="200" step="1"><output id="bpmOut"></output></label>
+  <label class="ctl" title="Scales every expressive deviation: 0 = deadpan, 1 = as designed, 2 = exaggerated">Intensity <input type="range" id="intensity" min="0" max="2" step="0.05" value="1"><output id="intOut"></output></label>
+  <div class="layers" id="layers"></div>
+</div></div>
+
+<main>
+  <div>
+    <div class="score" id="score"></div>
+    <details class="card original" id="originalBox" style="margin-top:14px" hidden>
+      <summary><b>Compare with the original page</b> — check the transcription before trusting the analysis</summary>
+      <img id="original" alt="Original page image">
+    </details>
+  </div>
+  <aside class="side">
+    <div class="card" id="readingCard"></div>
+    <div class="card">
+      <h3>Shape of the reading</h3>
+      <div class="legend"><span style="--lc:var(--c)" id="lgSel">selected</span><span style="--lc:var(--deadpan)">as written</span></div>
+      <svg id="curves" viewBox="0 0 360 190" preserveAspectRatio="none"></svg>
+    </div>
+  </aside>
+  <section class="decisions">
+    <h2>Decision points, phrase by phrase</h2>
+    <p style="color:var(--muted);margin-top:-4px;font-size:14px">Each card is a place where the music offers a choice. Listen to the phrase in each reading, then decide what <em>you</em> want. Click a finding to see it in the score.</p>
+    <div class="phrases" id="phrases"></div>
+  </section>
+</main>
+<footer id="foot"></footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const E = D.events, A = D.analysis, R = D.readings, M = D.meta;
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'style') el.style.cssText = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined) el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) el.append(k instanceof Node ? k : document.createTextNode(k));
+  return el;
+};
+const KIND = {
+  climax: 'Peak', cadence: 'Phrase end', trill: 'Trill', appoggiatura: 'Appoggiatura', long: 'Long note',
+  leap: 'Leap', chromatic: 'Chromatic', sequence: 'Sequence', repeat: 'Repetition',
+};
+const state = { reading: 'arch', bpm: M.bpm, intensity: 1, layers: new Set(['phrases', 'climax', 'cadence', 'appoggiatura', 'long', 'trill', 'sequence', 'repeat']) };
+const color = k => `var(--${k})`;
+
+/* ---------------- header ---------------- */
+$('#title').textContent = M.title;
+document.title = `${M.title} · Florilegium`;
+const metaBits = [
+  ['Part', M.parts.length > 1 ? `${M.part_name} (${M.part_index + 1} of ${M.parts.length})` : M.part_name],
+  ['Key', `${M.key}${M.key_confidence ? ` (confidence ${M.key_confidence.toFixed(2)})` : ''}`],
+  ['Metre', M.time_signature], ['Range', M.range],
+  ['Bars', M.n_measures], ['Notes', M.n_notes], ['Tempo', `${M.bpm} / beat — ${M.bpm_source}`],
+  ['Read by', D.omr.engine + (D.omr.seconds ? ` in ${D.omr.seconds.toFixed(1)} s` : '')],
+];
+$('#meta').append(...metaBits.map(([k, v]) => h('span', {}, `${k} `, h('b', {}, String(v)))));
+$('#downloads').append('Download: ', ...D.downloads.map(([label, href]) => h('a', { href, download: '' }, label)));
+if (M.warnings.length || D.unmatched) {
+  const items = [...M.warnings];
+  if (D.unmatched) items.push(`${D.unmatched} notes could not be linked to the engraving (they will play but not highlight).`);
+  $('#warnings').append(h('details', { class: 'warn' }, h('summary', {}, `${items.length} thing${items.length > 1 ? 's' : ''} to check in the transcription`), h('ul', {}, items.map(t => h('li', {}, t)))));
+}
+if (D.original) { $('#originalBox').hidden = false; $('#original').src = D.original; }
+$('#foot').innerHTML = 'Florilegium prototype · OMR → MEI → analysis → readings. The readings are <em>options to try</em>, not verdicts; the transcription is automatic and may contain errors.';
+
+/* ---------------- score ---------------- */
+const scoreEl = $('#score');
+D.pages.forEach(svg => {
+  const pg = h('div', { class: 'page' });
+  pg.innerHTML = svg;
+  const ov = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ov.setAttribute('class', 'overlay');
+  pg.append(ov);
+  scoreEl.append(pg);
+});
+const noteEl = i => E[i] && E[i].vid ? scoreEl.querySelector(`[data-id="${E[i].vid}"]`) || document.getElementById(E[i].vid) : null;
+
+function paintLayers() {
+  scoreEl.querySelectorAll('g.note.mark').forEach(el => { el.classList.remove('mark'); el.style.removeProperty('--k'); });
+  for (const f of A.findings) {
+    if (!state.layers.has(f.kind) || f.kind === 'cadence') continue;
+    for (const i of (f.kind === 'appoggiatura' || f.kind === 'leap') ? f.events.slice(0, 1) : f.events) {
+      const el = noteEl(i); if (el) { el.classList.add('mark'); el.style.setProperty('--k', color(f.kind)); }
+    }
+  }
+  drawOverlay();
+}
+
+function drawOverlay() {
+  scoreEl.querySelectorAll('.overlay').forEach(o => o.replaceChildren());
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (ov, tag, attrs, text) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); if (text) el.textContent = text; ov.append(el); return el; };
+  const rectOf = (el, pg) => { const r = el.getBoundingClientRect(), p = pg.getBoundingClientRect(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height }; };
+  // Phrase arcs, split per system.
+  if (state.layers.has('phrases')) for (const ph of A.phrases) {
+    const groups = new Map();
+    for (let i = ph.first; i <= ph.last; i++) {
+      const el = noteEl(i); if (!el || E[i].kind !== 'note') continue;
+      const sys = el.closest('g.system'); if (!groups.has(sys)) groups.set(sys, []); groups.get(sys).push(el);
+    }
+    let first = true;
+    for (const [sys, els] of groups) {
+      const pg = sys.closest('.page'), ov = pg.querySelector('.overlay');
+      const staff = sys.querySelector('g.staff') || sys;
+      const sr = rectOf(staff, pg);
+      const rs = els.map(e => rectOf(e, pg));
+      const x1 = Math.min(...rs.map(r => r.x)), x2 = Math.max(...rs.map(r => r.x + r.w));
+      const top = Math.min(sr.y, ...rs.map(r => r.y)) - 10;
+      const c = ph.n % 2 ? '#5b564d' : '#a39d92';
+      add(ov, 'path', { d: `M${x1},${top + 6} Q${(x1 + x2) / 2},${top - 10} ${x2},${top + 6}`, fill: 'none', stroke: c, 'stroke-width': 1.6 });
+      if (first) add(ov, 'text', { x: x1 - 2, y: top - 2, fill: c, 'text-anchor': 'end' }, String(ph.n));
+      first = false;
+    }
+  }
+  // Cadence markers: a short vertical stroke after the phrase's last note.
+  if (state.layers.has('cadence')) for (const ph of A.phrases) {
+    const el = noteEl(ph.last); if (!el) continue;
+    const pg = el.closest('.page'), ov = pg.querySelector('.overlay'), r = rectOf(el, pg);
+    const glyph = ph.ending === 'close' ? '‖' : ph.ending === 'half-close' ? '|' : '›';
+    add(ov, 'text', { x: r.x + r.w + 3, y: r.y - 4, fill: 'var(--cadence)', 'font-size': 15 }, glyph);
+  }
+  // Trill signs above trill candidates.
+  if (state.layers.has('trill')) for (const f of A.findings.filter(f => f.kind === 'trill')) {
+    const el = noteEl(f.events[0]); if (!el) continue;
+    const pg = el.closest('.page'), r = rectOf(el, pg);
+    add(pg.querySelector('.overlay'), 'text', { x: r.x, y: r.y - 6, fill: 'var(--trill)', 'font-style': 'italic', 'font-family': 'Georgia, serif', 'font-size': 14 }, 'tr?');
+  }
+}
+
+/* ---------------- controls ---------------- */
+const sel = $('#readingSel');
+for (const r of R) sel.append(h('button', { 'aria-pressed': r.key === state.reading, style: `--c:var(--${r.key})`, onclick: () => setReading(r.key) }, r.name));
+const LAYERS = [['phrases', 'Phrases', '#5b564d'], ...Object.entries(KIND).filter(([k]) => k !== 'repeat').map(([k, v]) => [k, v, color(k)])];
+for (const [k, label, c] of LAYERS) {
+  const chip = h('span', { class: 'chip', role: 'button', tabindex: 0, 'aria-pressed': state.layers.has(k), style: `--k:${c}` }, h('i'), label);
+  chip.onclick = () => { state.layers.has(k) ? state.layers.delete(k) : state.layers.add(k); if (k === 'sequence') state.layers.has(k) ? state.layers.add('repeat') : state.layers.delete('repeat'); chip.setAttribute('aria-pressed', state.layers.has(k)); paintLayers(); };
+  $('#layers').append(chip);
+}
+const bpm = $('#bpm'), inten = $('#intensity');
+bpm.value = state.bpm; $('#bpmOut').value = state.bpm;
+$('#intOut').value = '1.00';
+bpm.oninput = () => { state.bpm = +bpm.value; $('#bpmOut').value = bpm.value; };
+inten.oninput = () => { state.intensity = +inten.value; $('#intOut').value = (+inten.value).toFixed(2); drawCurves(); };
+
+function reading(key = state.reading) { return R.find(r => r.key === key); }
+function setReading(key) {
+  state.reading = key;
+  sel.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', R[k].key === key));
+  const r = reading();
+  document.documentElement.style.setProperty('--c', `var(--${key})`);
+  const card = $('#readingCard'); card.style.setProperty('--c', `var(--${key})`);
+  card.replaceChildren(
+    h('h2', { style: `color:var(--${key})` }, r.name),
+    h('div', { class: 'summary' }, r.summary),
+    h('ol', { class: 'choices' }, r.choices.map(c => h('li', { onclick: () => focusEvents(c.events) }, c.text))),
+    h('ul', { class: 'sources' }, r.sources.map(s => h('li', {}, s))),
+  );
+  $('#lgSel').textContent = r.name;
+  drawCurves();
+  if (player.playing) { const from = player.cur ?? 0; stop(); play(from, null, key); }
+}
+
+/* ---------------- curves ---------------- */
+function curve(r) {
+  const k = state.intensity;
+  return E.map(e => ({ t: e.onset, dyn: 0.55 + (r.dyn[e.i] - 0.55) * k, tempo: 1 + (r.tempo[e.i] - 1) * k, note: e.kind === 'note' }));
+}
+function drawCurves() {
+  const svg = $('#curves'); svg.replaceChildren();
+  const NS = 'http://www.w3.org/2000/svg', W = 360, PAD = 22;
+  const end = E[E.length - 1].onset + E[E.length - 1].dur;
+  const x = t => PAD + (W - PAD - 4) * t / end;
+  const panels = [{ y0: 8, h: 78, key: 'dyn', lo: 0, hi: 1, label: 'loud' }, { y0: 104, h: 78, key: 'tempo', lo: 0.6, hi: 1.3, label: 'tempo' }];
+  const mk = (tag, a) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); svg.append(el); return el; };
+  for (const ph of A.phrases) mk('line', { x1: x(E[ph.first].onset), x2: x(E[ph.first].onset), y1: 4, y2: 186, stroke: '#eee6d8' });
+  for (const p of panels) {
+    const y = v => p.y0 + p.h * (1 - (Math.min(p.hi, Math.max(p.lo, v)) - p.lo) / (p.hi - p.lo));
+    mk('text', { x: 0, y: p.y0 + 10, 'font-size': 9, fill: '#6b665d' }).textContent = p.label;
+    if (p.key === 'tempo') mk('line', { x1: PAD, x2: W, y1: y(1), y2: y(1), stroke: '#ddd', 'stroke-dasharray': '2 3' });
+    for (const [r, c, wdt] of [[reading('deadpan'), 'var(--deadpan)', 1], [reading(), `var(--${state.reading})`, 1.8]]) {
+      const pts = curve(r).filter(q => q.note || p.key === 'tempo');
+      mk('polyline', { points: pts.map(q => `${x(q.t).toFixed(1)},${y(q[p.key]).toFixed(1)}`).join(' '), fill: 'none', stroke: c, 'stroke-width': wdt, 'stroke-linejoin': 'round' });
+    }
+  }
+  state.cursor = mk('line', { x1: -5, x2: -5, y1: 4, y2: 186, stroke: 'var(--playing)', 'stroke-width': 1.5 });
+  state.xOf = x;
+}
+
+/* ---------------- audio ---------------- */
+const player = { ctx: null, nodes: [], sched: [], playing: false, raf: 0, cur: null };
+function timeline(r, from, to) {
+  const spq = 60 / state.bpm / M.beat_ql, k = state.intensity, out = [];
+  let t = 0;
+  for (let j = from; j <= to; j++) {
+    const e = E[j], tau = 1 + (r.tempo[j] - 1) * k;
+    const next = j + 1 < E.length ? E[j + 1].onset : e.onset + e.dur;
+    const span = (next - e.onset) * spq / tau;
+    if (e.kind === 'note') out.push({ i: j, start: t, end: t + span, dur: e.dur * spq / tau * (1 + (r.art[j] - 1) * Math.min(1, k)),
+      midi: e.midi, dyn: 0.55 + (r.dyn[j] - 0.55) * k, vib: r.vib[j], swell: r.swell[j], orn: r.orn[j], upper: e.upper_neighbor });
+    t += span;
+  }
+  return out;
+}
+function voice(ctx, out, t0, n) {
+  const f = 440 * Math.pow(2, (n.midi - 69) / 12), dur = Math.max(0.06, n.dur);
+  const amp = 0.03 + Math.pow(Math.max(0.05, n.dyn), 1.5) * 0.3;
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator();
+  o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'triangle'; o2.detune.value = 6; o3.detune.value = -1200;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * (2.2 + 6 * n.dyn)); lp.Q.value = 0.6;
+  const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 1100; body.gain.value = 4; body.Q.value = 1.2;
+  const g = ctx.createGain(), m3 = ctx.createGain(); m3.gain.value = 0.35;
+  o1.connect(lp); o2.connect(lp); o3.connect(m3); m3.connect(lp); lp.connect(body); body.connect(g); g.connect(out);
+  const a = g.gain; a.setValueAtTime(0, t0);
+  if (n.swell) {
+    a.linearRampToValueAtTime(amp * 0.45, t0 + 0.08);
+    a.linearRampToValueAtTime(amp * 1.35, t0 + dur * 0.55);
+    a.linearRampToValueAtTime(amp * 0.35, t0 + dur);
+  } else {
+    a.linearRampToValueAtTime(amp, t0 + Math.min(0.05, dur * 0.3));
+    a.linearRampToValueAtTime(amp * 0.82, t0 + dur);
+  }
+  a.linearRampToValueAtTime(0, t0 + dur + 0.07);
+  // Vibrato, entering after the attack.
+  if (n.vib > 0 && dur > 0.25) {
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.6;
+    lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(0, t0 + 0.12);
+    lg.gain.linearRampToValueAtTime(22 * n.vib, t0 + Math.min(dur, 0.45));
+    lfo.connect(lg); lg.connect(o1.detune); lg.connect(o2.detune); lg.connect(o3.detune);
+    lfo.start(t0); lfo.stop(t0 + dur + 0.1); player.nodes.push(lfo);
+  }
+  const setF = (hz, at) => { for (const o of [o1, o2, o3]) o.frequency.setValueAtTime(hz, at); };
+  setF(f, t0);
+  if (n.orn === 'trill' && n.upper && dur > 0.2) {
+    const fu = 440 * Math.pow(2, (n.upper - 69) / 12), step = 1 / 8.5; let k = 0;
+    for (let t = t0; t < t0 + dur - step * 1.5; t += step, k++) setF(k % 2 ? f : fu, t);
+    setF(f, t0 + dur - step * 1.5);
+  }
+  for (const o of [o1, o2, o3]) { o.start(t0); o.stop(t0 + dur + 0.1); player.nodes.push(o); }
+}
+function play(from = 0, to = null, key = state.reading) {
+  stop();
+  if (!player.ctx) player.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const ctx = player.ctx; ctx.resume();
+  const master = ctx.createGain(); master.gain.value = 0.7;
+  const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+  const tl = timeline(reading(key), from, to ?? E.length - 1);
+  const t0 = ctx.currentTime + 0.12;
+  for (const n of tl) voice(ctx, master, t0 + n.start, n);
+  player.sched = tl.map(n => ({ ...n, start: n.start + t0, end: n.end + t0 }));
+  player.playing = true; player.t0 = t0; $('#play').textContent = '■ Stop';
+  let lastEl = null;
+  const tick = () => {
+    const now = ctx.currentTime, cur = player.sched.find(n => now >= n.start && now < n.end);
+    if (cur && cur.i !== player.cur) {
+      player.cur = cur.i;
+      lastEl?.classList.remove('playing');
+      lastEl = noteEl(cur.i); lastEl?.classList.add('playing');
+      if (lastEl) { const r = lastEl.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 40) lastEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      if (state.cursor) { const xx = state.xOf(E[cur.i].onset); state.cursor.setAttribute('x1', xx); state.cursor.setAttribute('x2', xx); }
+    }
+    const last = player.sched[player.sched.length - 1];
+    if (!last || now > last.end + 0.3) { lastEl?.classList.remove('playing'); stop(); return; }
+    player.raf = requestAnimationFrame(tick);
+  };
+  player.raf = requestAnimationFrame(tick);
+}
+function stop() {
+  for (const n of player.nodes) { try { n.stop(); } catch (_) {} }
+  player.nodes = []; player.playing = false; cancelAnimationFrame(player.raf);
+  scoreEl.querySelectorAll('.playing').forEach(el => el.classList.remove('playing'));
+  document.querySelectorAll('.listen button.on').forEach(b => b.classList.remove('on'));
+  $('#play').textContent = '▶ Play';
+}
+$('#play').onclick = () => player.playing ? stop() : play(0);
+addEventListener('keydown', ev => { if (ev.code === 'Space' && ev.target === document.body) { ev.preventDefault(); $('#play').click(); } });
+// Click a note to play from there.
+scoreEl.addEventListener('click', ev => {
+  const g = ev.target.closest('g.note'); if (!g) return;
+  const id = g.getAttribute('data-id') || g.id, j = E.findIndex(e => e.vid === id);
+  if (j >= 0) play(j);
+});
+
+/* ---------------- focus + decision cards ---------------- */
+function focusEvents(evs) {
+  scoreEl.querySelectorAll('.focus').forEach(el => el.classList.remove('focus'));
+  const els = evs.map(noteEl).filter(Boolean);
+  els.forEach(el => el.classList.add('focus'));
+  els[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  clearTimeout(state.focusT); state.focusT = setTimeout(() => els.forEach(el => el.classList.remove('focus')), 2600);
+}
+const phrasesEl = $('#phrases');
+for (const ph of A.phrases) {
+  const fs = A.findings.filter(f => f.phrase === ph.n && f.kind !== 'cadence');
+  const peak = E[ph.climax];
+  const card = h('div', { class: 'card phrase' },
+    h('h3', {}, `Phrase ${ph.n}`, h('small', {}, `mm. ${ph.start_measure}–${ph.end_measure} · peak ${peak.name} · ${ph.ending}`)),
+    h('div', { class: 'listen' }, R.map(r => {
+      const b = h('button', { style: `--c:var(--${r.key})` }, `▶ ${r.name}`);
+      b.onclick = () => { if (b.classList.contains('on')) return stop(); play(ph.first, ph.span_end, r.key); b.classList.add('on'); };
+      return b;
+    })),
+    h('div', { class: 'finding', style: '--k:var(--cadence)', onclick: () => focusEvents([ph.last]) }, h('span', { class: 'tag' }, 'Ending'), h('b', {}, ph.ending_text)),
+    fs.map(f => h('div', { class: 'finding', style: `--k:${color(f.kind)}`, onclick: () => focusEvents(f.events) },
+      h('span', { class: 'tag' }, KIND[f.kind]), h('b', {}, f.label), h('p', {}, f.detail))),
+    h('ul', { class: 'how' }, R.filter(r => r.key !== 'deadpan').flatMap(r => r.choices.filter(c => c.phrase === ph.n).map(c =>
+      h('li', { style: `--c:var(--${r.key})` }, h('b', { style: `color:var(--${r.key})` }, r.name + ': '), c.text)))),
+  );
+  phrasesEl.append(card);
+}
+
+setReading(state.reading);
+paintLayers();
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawOverlay, 120); });
+document.fonts?.ready.then(drawOverlay);
+</script>
+</body>
+</html>

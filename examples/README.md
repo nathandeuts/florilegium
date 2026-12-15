@@ -1,0 +1,4 @@
+# Examples
+
+- `kreutzer-etude-2-gallica.jpg`: Rodolphe Kreutzer, *Étude ou caprice pour le violon*, 1re suite, p. 3 (end of no. 1 and no. 2), an early-19th-century print. Public domain. Source: gallica.bnf.fr / Bibliothèque nationale de France (btv1b10872218g), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Etude_ou_caprice_pour_le_violon,_compos%C3%A9_par_R._Kreutzer._1re_suite_-_btv1b10872218g_(3_of_8).jpg). Downscaled to 2400 px wide. A deliberately hard OMR test: foxing, a torn margin, grace notes, 8va lines. Use `--bars 5-39` to skip the end of the first étude.
+- `handel-lascia-voice.musicxml`: Handel, *Rinaldo*, "Armida dispietata … Lascia ch'io pianga", voice part, exported from the [music21](https://web.mit.edu/music21/) corpus. Use it to try the analysis without OMR.
