@@ -289,8 +289,9 @@ def _section_keys(measures: list[stream.Measure]) -> list[m21key.Key]:
     """Key for each bar: one analysis per key-signature section.
 
     Within a section the choice is restricted to the two keys the signature
-    allows (major or its relative minor) and decided by Krumhansl-style
-    key-finding on that section's notes. Without a signature, analyse freely.
+    allows (major or its relative minor) and decided by music21's default
+    key-finding on that section's notes: Krumhansl-Schmuckler correlation
+    with Aarden-Essen key profiles. Without a signature, analyse freely.
     """
     bounds: list[tuple[int, m21key.KeySignature | None]] = []
     cur = None
